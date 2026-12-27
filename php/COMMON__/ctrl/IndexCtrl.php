@@ -18,7 +18,7 @@ use COMMON__\mdl\SpotExchangeSymbol;
 use COMMON__\mdl\SpotTrade;
 use COMMON__\mdl\Stat;
 use COMMON__\svc\BigOrmQuery;
-use COMMON__\svc\Binance;
+use COMMON__\svc\binance\Binance;
 use COMMON__\svc\Buffer;
 use COMMON__\svc\Stuff;
 use DateTime;
@@ -627,18 +627,7 @@ class IndexCtrl extends PrivateCtrl
 
 	public static function testGET (Base $f3, $url, $controler)
 	{
-		$test = $f3->get("simulation.fee");
-		var_dump($test);
-		die;
-
-		$page = [
-			"module"	=>	"COMMON__",
-			"layout"	=>	"default",
-			"name"		=>	"test",
-			"title"		=>	"test",
-			"breadcrumbs" => static::breadcrumbs(),
-		];
-		self::renderPage($page);
+		
 	}
 
 }

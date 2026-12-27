@@ -1,9 +1,10 @@
 <?php
-namespace COMMON__\svc;
+namespace COMMON__\svc\binance;
 
 use Binance\Client\Spot\Model\Symbols;
 use COMMON__\mdl\KeyValue;
 use COMMON__\mdl\SpotExchangeSymbol;
+use COMMON__\svc\Stuff;
 use DateTime;
 
 

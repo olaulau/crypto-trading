@@ -9,7 +9,7 @@ use COMMON__\mdl\SimulationStep;
 use COMMON__\mdl\Stat;
 use COMMON__\svc\BigOrmQuery;
 use COMMON__\svc\BigSqlQuery;
-use COMMON__\svc\Binance;
+use COMMON__\svc\binance\Binance;
 use COMMON__\svc\Stuff;
 use DateTime;
 use DateTimeImmutable;

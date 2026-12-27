@@ -1,11 +1,12 @@
 <?php
-namespace COMMON__\svc;
+namespace COMMON__\svc\binance;
 
 use Base;
 use Binance\Client\Spot\Api\SpotRestApi;
 use COMMON__\mdl\KeyValue;
 use COMMON__\mdl\Order;
 use COMMON__\mdl\OrderList;
+use COMMON__\svc\Stuff;
 use DateTime;
 use DB\SQL;
 

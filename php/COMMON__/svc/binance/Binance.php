@@ -1,9 +1,10 @@
 <?php
-namespace COMMON__\svc;
+namespace COMMON__\svc\binance;
 
 use ArrayAccess;
 use Base;
 use Binance\Common\Dtos\ModelInterface;
+use COMMON__\svc\Stuff;
 use DateTime;
 use DateTimeInterface;
 use DateTimeZone;

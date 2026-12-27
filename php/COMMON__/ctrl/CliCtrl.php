@@ -4,7 +4,7 @@ namespace COMMON__\ctrl;
 use Base;
 use Cache;
 use COMMON__\mdl\Kline;
-use COMMON__\svc\BinanceWsAPI;
+use COMMON__\svc\binance\BinanceWsAPI;
 use COMMON__\svc\Stuff;
 use DateInterval;
 use DateTime;
@@ -51,8 +51,9 @@ class CliCtrl extends Ctrl
 
 	public static function test (Base $f3, $url, $controler) : void
 	{
+		BinanceWsAPI::userDataStream ();
 		
-		die;
+		die("end");
 	}
 
 
@@ -78,8 +79,8 @@ class CliCtrl extends Ctrl
 	public static function bookTicker (Base $f3, $url, $controler) : void
 	{
 		$symbol = $f3->get("PARAMS.symbol");
-		if (empty($symbol)) {
-			die("empty symbol param");
+		if (empty ($symbol)) {
+			die ("empty symbol param");
 		}
 		
 		static::prepareCli ();

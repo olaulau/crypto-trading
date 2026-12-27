@@ -3,11 +3,11 @@ namespace COMMON__\ctrl;
 
 use Base;
 use COMMON__\svc\Accounting;
-use COMMON__\svc\Binance;
-use COMMON__\svc\BinanceRestApi;
-use COMMON__\svc\BinanceFiatApi;
-use COMMON__\svc\BinanceSpotApi;
-use COMMON__\svc\BinanceSpotApiCached;
+use COMMON__\svc\binance\Binance;
+use COMMON__\svc\binance\BinanceRestApi;
+use COMMON__\svc\binance\BinanceFiatApi;
+use COMMON__\svc\binance\BinanceSpotApi;
+use COMMON__\svc\binance\BinanceSpotApiCached;
 use COMMON__\svc\BreadCrumb;
 use COMMON__\svc\Process;
 use COMMON__\svc\Watchdog;

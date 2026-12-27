@@ -1,18 +1,19 @@
 <?php
-namespace COMMON__\svc;
+namespace COMMON__\svc\binance;
 
 use Base;
 use COMMON__\mdl\Balance;
 use COMMON__\mdl\Kline;
+use COMMON__\svc\Stuff;
 use DateTime;
 use DB\SQL;
 use ErrorException;
 use RuntimeException;
 use Throwable;
 use WebSocket\Client;
+use WebSocket\Configuration;
 use WebSocket\Exception\ConnectionTimeoutException;
 use WebSocket\Message\Text;
-use WebSocket\TimeoutException;
 
 
 class BinanceWsAPI
@@ -21,7 +22,7 @@ class BinanceWsAPI
 	private static function createListenKey (array $binance_conf): string
 	{
 		$url = $binance_conf ["rest_url"] . '/api/v3/userDataStream';
-		var_dump($url); die;
+		// var_dump($url); die;
 		$apiKey = $binance_conf ["key"];
 		$ch = curl_init($url);
 		curl_setopt_array($ch, [
@@ -77,11 +78,7 @@ class BinanceWsAPI
 			try {
 				$url = $binance_conf ["ws3_url"];
 				echo "[" . (new DateTime)->format (Stuff::datetime_sql_format) . "] WS : {$url}" . PHP_EOL;
-				$ws = new Client ($url, 
-					[
-						'timeout' => 5 * 60,
-					]
-				); # timeout court pour check keep-alive
+				$ws = new Client ($url, (new Configuration())->setTimeout(10)); # timeout court pour check keep-alive
 				//////////
 
 				while (1 === 1) {
@@ -97,8 +94,14 @@ class BinanceWsAPI
 					# read WS
 					#TODO envoyer de temps à autre des pings : $ws->ping()
 					$msg = $ws->receive(); # with timeout
-					#TODO traiter (ignorer) les pongs, checker le timing depuis el ping au moment d'un timeout et forcer la reocnnexion si besoin
-					$data = json_decode($msg, true);
+					var_dump($msg);
+					if (empty ($msg)) {
+						throw new ErrorException ("BinanceWsAPI userDataStream () : received en empty message");
+					}
+					
+					#TODO traiter (ignorer) les pongs, checker le timing depuis le ping au moment d'un timeout et forcer la reconnexion si besoin
+					$data = json_decode($msg, true, 512, JSON_THROW_ON_ERROR);
+					// json_last_error()
 					if (!$data || !isset($data['e'])) {
 						echo "[" . (new DateTime)->format (Stuff::datetime_sql_format) . "] empty data" . PHP_EOL;
 						continue;
@@ -171,7 +174,7 @@ class BinanceWsAPI
 					}
 				}
 			}
-			catch (TimeoutException $e) {
+			catch (ConnectionTimeoutException $e) {
 				echo "[" . (new DateTime)->format (Stuff::datetime_sql_format) . "] timeout" . PHP_EOL;
 			}
 			catch (Throwable $e) {

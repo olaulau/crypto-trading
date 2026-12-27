@@ -46,8 +46,6 @@ class Watchdog
 			return false;
 		}
 
-		#TODO can be running but hanged, so we have to kill it and re run
-
 		return true;
 	}
 	

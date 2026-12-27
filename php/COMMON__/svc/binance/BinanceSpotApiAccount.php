@@ -1,8 +1,9 @@
 <?php
-namespace COMMON__\svc;
+namespace COMMON__\svc\binance;
 
 use COMMON__\mdl\Balance;
 use COMMON__\mdl\KeyValue;
+use COMMON__\svc\Stuff;
 use DateTime;
 
 

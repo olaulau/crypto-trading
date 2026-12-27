@@ -1,11 +1,12 @@
 <?php
-namespace COMMON__\svc;
+namespace COMMON__\svc\binance;
 
 use Binance\Client\Fiat\Api\FiatRestApi;
 use Binance\Client\Fiat\FiatRestApiUtil;
 use Binance\Common\ApiException;
 use COMMON__\mdl\FiatTrade;
 use COMMON__\mdl\KeyValue;
+use COMMON__\svc\Stuff;
 use DateInterval;
 use DateTime;
 use DateTimeImmutable;

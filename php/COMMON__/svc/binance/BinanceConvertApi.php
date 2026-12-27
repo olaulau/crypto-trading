@@ -1,10 +1,11 @@
 <?php
-namespace COMMON__\svc;
+namespace COMMON__\svc\binance;
 
 use Binance\Client\Convert\Api\ConvertRestApi;
 use Binance\Client\Convert\ConvertRestApiUtil;
 use COMMON__\mdl\ConvertTrade;
 use COMMON__\mdl\KeyValue;
+use COMMON__\svc\Stuff;
 use DateInterval;
 use DateTime;
 use DateTimeImmutable;

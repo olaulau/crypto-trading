@@ -46,6 +46,8 @@ class WatchdogCtrl extends PrivateCtrl
 	{
 		$global_watchdog = new Watchdog ("global");
 		$f3->set ("global_watchdog", $global_watchdog);
+		$uds_watchdog = new Watchdog ("uds");
+		$f3->set ("uds_watchdog", $uds_watchdog);
 		
 		$page = [
 			"module"	=>	"COMMON__",

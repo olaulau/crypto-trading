@@ -1,5 +1,5 @@
 <?php
-namespace COMMON__\svc;
+namespace COMMON__\svc\binance;
 
 use ErrorException;
 

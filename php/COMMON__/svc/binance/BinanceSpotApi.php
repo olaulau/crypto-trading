@@ -1,5 +1,5 @@
 <?php
-namespace COMMON__\svc;
+namespace COMMON__\svc\binance;
 
 use Binance\Client\Spot\Api\SpotRestApi;
 use Binance\Client\Spot\Model\Symbols;
