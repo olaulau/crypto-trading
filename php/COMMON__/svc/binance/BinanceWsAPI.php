@@ -12,8 +12,11 @@ use RuntimeException;
 use Throwable;
 use WebSocket\Client;
 use WebSocket\Configuration;
+use WebSocket\Exception\ConnectionClosedException;
 use WebSocket\Exception\ConnectionTimeoutException;
 use WebSocket\Message\Text;
+use WebSocket\Middleware\CloseHandler;
+use WebSocket\Middleware\PingResponder;
 
 
 class BinanceWsAPI
@@ -356,83 +359,98 @@ array(11) {
 
 		$binance_conf = Binance::get_conf ();
 		$url = $binance_conf ["ws_url"] . "/!miniTicker@arr";
-		$ws = new Client ($url); #TODO same timeout for all WS
-		// ['timeout' => 60]
-
+		
 		while (1 === 1) {
-			try {
-				# read message
-				$msg = $ws->receive();
-				if (!$msg->hasContent()) {
-					throw new ErrorException("empty message content");
-				}
-				$msg = $msg->getPayload();
-				$tickers = json_decode($msg, true);
-
-				if (!empty($tickers) && is_array($tickers) && count($tickers) > 0) {
-					$start = microtime(true);
-					$db->begin();
-					echo "[" . (new DateTime)->format (Stuff::datetime_sql_format) . "] ";
-
-					foreach ($tickers as $ticker) {
-						if ($ticker ["e"] !== "24hrMiniTicker") {
-							throw new ErrorException ("WS miniTicker : unhandled message type : {$ticker ["e"]}");
-						}
+			$config = new Configuration;
+			$config->setPersistent (true);
+			$config->setTimeout (1);
+			$ws_client = new Client ($url, $config);
+			$ws_client	->addMiddleware(new CloseHandler())
+				->addMiddleware(new PingResponder());
+			echo "[" . (new DateTime)->format (Stuff::datetime_sql_format) . "] connexion opened" . PHP_EOL;
 	
-						# insert into DB
-						$kline = new Kline;
-						$kline->symbol = $ticker ["s"];
-						$kline->candle_size = "1s";
-						$kline->open_time = Binance::timestamp_to_datetime ($ticker ["E"]);
-						$kline->open = 0;
-						$kline->high = 0;
-						$kline->low = 0;
-						$kline->close = 0;
-						$kline->volume = 0;
-						$kline->close_time = Binance::timestamp_to_datetime ($ticker ["E"]);
-						$kline->quote_asset_volume = 0;
-						$kline->number_of_trades = 0;
-						$kline->taker_buy_base_asset_volume = 0;
-						$kline->taker_buy_quote_asset_volume = 0;
-						$kline->ignore = 0;
-						
-						try {
-							$kline->save();
-							echo ".";
-						}
-						catch (Throwable $th) {
-							if (str_contains($th->getMessage(), "uniq__symbol__candle_size__open_time")) {
-								echo " [duplicate key ignore] ";
-							}
-							else {
-								var_dump($ticker);
-								throw $th;
-							}
-						}
+			while (1 === 1) {
+				try {
+					# read message
+					$msg = $ws_client->receive();
+					if (!$msg->hasContent()) {
+						throw new ErrorException("empty message content");
 					}
-
-					$db->commit();
+					$msg = $msg->getPayload();
+					$tickers = json_decode($msg, true);
 	
-					$end = microtime(true);
-					$duration = $end - $start;
-					$duration = $duration * 1000;
-					$duration = number_format($duration, 3, ",", " ");
-					echo " : " . count($tickers) . " tickers in {$duration} ms";
-					echo PHP_EOL;
+					if (!empty($tickers) && is_array($tickers) && count($tickers) > 0) {
+						$start = microtime(true);
+						$db->begin();
+						echo "[" . (new DateTime)->format (Stuff::datetime_sql_format) . "] ";
+	
+						foreach ($tickers as $ticker) {
+							if ($ticker ["e"] !== "24hrMiniTicker") {
+								throw new ErrorException ("WS miniTicker : unhandled message type : {$ticker ["e"]}");
+							}
+							
+							$now_utc = gmdate ('Y-m-d H:i:s', floor (Binance::to_real_timestamp ($ticker ["E"]))); // UTC
+							# insert into DB
+							$kline = new Kline;
+							$kline->symbol =				$ticker ["s"];
+							$kline->candle_size =			"1s";
+							$kline->open_time =				$now_utc;
+							$kline->open =					$ticker ["c"];
+							$kline->high =					0;
+							$kline->low =					0;
+							$kline->close =					$ticker ["c"];
+							$kline->volume =				0;
+							$kline->close_time =			$now_utc;
+							$kline->quote_asset_volume		= 0;
+							$kline->number_of_trades =		0;
+							$kline->taker_buy_base_asset_volume = 0;
+							$kline->taker_buy_quote_asset_volume = 0;
+							$kline->ignore =				0;
+							// other stats are on a 24h moving window basis
+							
+							try {
+								$kline->save();
+								echo ".";
+							}
+							catch (Throwable $th) {
+								if (str_contains($th->getMessage(), "uniq__symbol__candle_size__open_time")) {
+									echo " [duplicate key ignore] ";
+								}
+								else {
+									var_dump($ticker);
+									throw $th;
+								}
+							}
+						}
+	
+						$db->commit();
+		
+						$end = microtime(true);
+						$duration = $end - $start;
+						$duration = $duration * 1000;
+						$duration = number_format($duration, 3, ",", " ");
+						echo " : " . count($tickers) . " tickers in {$duration} ms";
+						echo PHP_EOL;
+					}
+				}
+				catch (ConnectionClosedException $e) {
+					echo "[" . (new DateTime)->format (Stuff::datetime_sql_format) . "] connexion closed" . PHP_EOL;
+					break;
+				}
+				catch (ConnectionTimeoutException $e) {
+					echo "[" . (new DateTime)->format (Stuff::datetime_sql_format) . "] timeout" . PHP_EOL;
+					$ws_client->close();
+					$ws_client->disconnect();
+					break;
+				}
+				catch (Throwable $e) {
+					echo "[" . (new DateTime)->format (Stuff::datetime_sql_format) . "] unknown exception " . $e::class . " : " . $e->getCode() . " : " . $e->getMessage() . PHP_EOL;
+					break;
 				}
 			}
-			catch (ConnectionTimeoutException $e) {
-				echo "[" . (new DateTime)->format (Stuff::datetime_sql_format) . "] timeout" . PHP_EOL;
-			}
-			catch (Throwable $e) {
-				echo "[" . (new DateTime)->format (Stuff::datetime_sql_format) . "] unknown exception " . $e::class . " : " . $e->getCode() . " : " . $e->getMessage() . PHP_EOL;
-			}
-			sleep(5);
+			echo "-----------------------------" . PHP_EOL;
 		}
 	}
-	
-
-	#TODO remove textalk/websocket dependency
 
 
 	/**

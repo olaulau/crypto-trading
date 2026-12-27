@@ -70,7 +70,7 @@ default password is ```admin```, don't forget to change it (see ```user[.dist].i
 - chart.js
 - font awesome
 - binance/binance-connector-php
-- textalk/websocket
+- phrity/websocket
 
 
 ## bugs
