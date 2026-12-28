@@ -11,13 +11,21 @@ use DateTimeInterface;
 class Watchdog
 {
 	
-	private string $pid_cache_key;
-	private string $lastUpdate_cache_key;
-	
-	public function __construct (private string $name, private int $cache_ttl=60, private string $command="")
+	public function __construct (private string $name, private string $command="", private int $cache_ttl=60)
 	{
-		$this->pid_cache_key = "watchdog__{$this->name}__pid";
-		$this->lastUpdate_cache_key = "watchdog__{$this->name}__lastUpdate";
+		
+	}
+	
+	
+	public function pidCacheKey () : string
+	{
+		return "watchdog__{$this->name}__pid";
+	}
+	
+	
+	public function lastUpdate_cache_key () : string
+	{
+		return "watchdog__{$this->name}__lastUpdate";
 	}
 
 
@@ -25,7 +33,7 @@ class Watchdog
 	public function isRunning () : bool
 	{
 		# query DB to check last update
-		$last_update = KeyValue::getValue ($this->lastUpdate_cache_key);
+		$last_update = KeyValue::getValue ($this->lastUpdate_cache_key());
 		if (!empty ($last_update)) {
 			$last_update_dt = DateTime::createFromFormat (Stuff::datetime_sql_format, $last_update);
 		}
@@ -34,7 +42,7 @@ class Watchdog
 		}
 
 		# check if we have a PID
-		$pid = KeyValue::getValue ($this->pid_cache_key);
+		$pid = KeyValue::getValue ($this->pidCacheKey());
 		if (empty ($pid)) {
 			return false;
 		}
@@ -64,7 +72,7 @@ class Watchdog
 		echo "[" . (new DateTime)->format (Stuff::datetime_sql_format) . "] : watchdog {$this->name} kill ()" . PHP_EOL;
 		
 		# check if we have a PID
-		$pid = KeyValue::getValue($this->pid_cache_key);
+		$pid = KeyValue::getValue($this->pidCacheKey());
 		if (empty($pid)) {
 			echo "[" . (new DateTime)->format (Stuff::datetime_sql_format) . "] : no pid in DB" . PHP_EOL;
 			return;
@@ -78,7 +86,7 @@ class Watchdog
 		var_dump($res);
 		
 		# remove the PID
-		KeyValue::clearValue ($this->pid_cache_key);
+		KeyValue::clearValue ($this->pidCacheKey());
 	}
 
 
@@ -91,19 +99,19 @@ class Watchdog
 		
 		# store its pid into db
 		$pid = $p->getPid ();
-		KeyValue::setValue ($this->pid_cache_key, $pid);
+		KeyValue::setValue ($this->pidCacheKey(), $pid);
 	}
 	
 	
 	public function markAsUpdated () : void
 	{
-		KeyValue::setValue($this->lastUpdate_cache_key, (new DateTime)->format(Stuff::datetime_sql_format));
+		KeyValue::setValue($this->lastUpdate_cache_key(), (new DateTime)->format(Stuff::datetime_sql_format));
 	}
 
 
 	public function getLastUpdate () : ?DateTimeInterface
 	{
-		$last_update = KeyValue::getValue ($this->lastUpdate_cache_key);
+		$last_update = KeyValue::getValue ($this->lastUpdate_cache_key());
 		if (!empty ($last_update)) {
 			$last_update_dt = DateTime::createFromFormat (Stuff::datetime_sql_format, $last_update);
 			return $last_update_dt;

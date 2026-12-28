@@ -9,7 +9,6 @@ use COMMON__\svc\binance\BinanceFiatApi;
 use COMMON__\svc\binance\BinanceSpotApi;
 use COMMON__\svc\binance\BinanceSpotApiCached;
 use COMMON__\svc\BreadCrumb;
-use COMMON__\svc\Process;
 use COMMON__\svc\Watchdog;
 
 
@@ -146,7 +145,7 @@ class BinanceCtrl extends PrivateCtrl
 
 	public static function testGET (Base $f3, $url, $controler) : void
 	{
-		$w = new Watchdog ("name", 60, "command");
+		$w = new Watchdog ("name", "command");
 		
 		die;
 	}

@@ -78,6 +78,18 @@ default password is ```admin```, don't forget to change it (see ```user[.dist].i
 
 
 ## TODO
+que fait default watchdog ?
+qui fait la purge kline1s de 1h ?
+
+watchdog miniticker
+watchdog purge ?
+
+watchdog candles
+watchdog stats
+
+watchdog tradingbot
+
+
 - store sim params in generic table
 	- simulate multithread (create all simulations to do without execution time, then each thread consumes them)
 - calculer les dérivées de stats (pente ...)

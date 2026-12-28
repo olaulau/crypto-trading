@@ -31,7 +31,7 @@ class WatchdogCliCtrl extends Ctrl
 
 	public static function watchdogRun () : void
 	{
-		$w = new Watchdog ("global", 60, "php index.php watchdog global script >> tmp/log/watchdog.log 2>&1");
+		$w = new Watchdog ("global", "php index.php watchdog global script >> tmp/log/watchdog.log 2>&1");
 		$w->runCached(); #TODO use $f3->alias("") for command;
 	}
 	
@@ -39,6 +39,8 @@ class WatchdogCliCtrl extends Ctrl
 	{
 		$w = new Watchdog ("global");
 		$w->kill();
+		
+		#TODO kill others watchdog
 	}
 	
 	public static function watchdogGlobalScript () : void
@@ -59,7 +61,7 @@ class WatchdogCliCtrl extends Ctrl
 			#TODO do stuff
 			echo "[" . (new DateTime)->format(Stuff::datetime_sql_format) . "] : loop" . PHP_EOL;
 
-			$watchdog_uds = new Watchdog ("uds", 60, "php index.php " . $f3->alias("wsUds") . " >> tmp/log/ws_uds.log 2>&1");
+			$watchdog_uds = new Watchdog ("uds", "php index.php " . $f3->alias("wsUds") . " >> tmp/log/ws_uds.log 2>&1");
 			$watchdog_uds->runCached(); #TODO test !
 			#TODO add to watchdog page
 			

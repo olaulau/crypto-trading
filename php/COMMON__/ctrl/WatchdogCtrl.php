@@ -56,7 +56,6 @@ class WatchdogCtrl extends PrivateCtrl
 			"title"		=>	"Watch dog",
 			"breadcrumbs" => static::breadcrumbs(),
 		];
-		
 		self::renderPage($page);
 	}
 	
