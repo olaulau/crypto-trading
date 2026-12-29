@@ -1,5 +1,4 @@
 <?php
-use COMMON__\ctrl\WatchdogCliCtrl;
 use COMMON__\svc\Stuff;
 use COMMON__\svc\Watchdog;
 ?>
@@ -10,7 +9,7 @@ use COMMON__\svc\Watchdog;
 			<div class="col">
 				
 				<?php
-				foreach (array_keys (WatchdogCliCtrl::commands) as $name) {
+				foreach (array_keys (Watchdog::get_commands_array()) as $name) {
 					$wd = new Watchdog ($name);
 					?>
 					<h3 class="mt-2">
@@ -29,7 +28,7 @@ use COMMON__\svc\Watchdog;
 							<?= $last_update_dt->format(Stuff::datetime_french_format) ?>
 							(
 							<?= $diff->y ? $diff->y."y" : "" ?> <?= $diff->m ? $diff->m."m" : "" ?> <?= $diff->d ? $diff->d."d" : "" ?> 
-							<?= $diff->h ? $diff->h."h" : "" ?> <?= $diff->i ? $diff->i."m" : "" ?> <?= $diff->s ? $diff->s."s" : "" ?>
+							<?= $diff->h ? $diff->h."h" : "" ?> <?= $diff->i ? $diff->i."m" : "" ?> <?= $diff->s ? $diff->s."s" : "0s" ?>
 							ago )
 							<?php
 						}

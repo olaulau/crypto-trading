@@ -11,13 +11,6 @@ use ErrorException;
 class WatchdogCliCtrl extends Ctrl
 {
 	
-
-	public const array commands = [
-		"global" =>		"php index.php watchdog global >> tmp/log/wd_global.log 2>&1",
-		"uds" =>		"php index.php ws uds >> tmp/log/wd_uds.log 2>&1",
-		"miniTicker" =>	"php index.php ws miniTicker >> tmp/log/wd_miniTicker.log 2>&1"
-	];
-	
 	public static function beforeRoute ()
 	{
 		parent::beforeRoute();
@@ -33,42 +26,21 @@ class WatchdogCliCtrl extends Ctrl
 	public static function watchdogRun (Base $f3, $url, $controler) : void
 	{
 		$name = $f3->get("PARAMS.name");
-		if (empty (static::commands [$name])) {
+		if (empty (WatchDog::get_commands_array() [$name])) {
 			throw new ErrorException("wd name unknown : $name");
 		}
 		
-		if ($name === "global") { # run all WD
-			foreach (array_keys(static::commands) as $name) {
-				$command = static::commands [$name];
-				$wd = new Watchdog ($name, $command);
-				$wd->runCached();
-			}
-		}
-		else {
-			$command = static::commands [$name];
-			$wd = new Watchdog ($name, $command);
-			$wd->runCached();
-		}
+		Watchdog::run_cached_from_name($name);
 	}
 	
 	public static function watchdogKill (Base $f3, $url, $controler) : void
 	{
 		$name = $f3->get("PARAMS.name");
-		if (empty (static::commands [$name])) {
+		if (empty (WatchDog::get_commands_array() [$name])) {
 			throw new ErrorException("wd name unknown: $name");
 		}
 		
-		if ($name === "global") { # kill all WD
-			foreach (array_keys(static::commands) as $name) {
-				$wd = new Watchdog ($name);
-				$wd->kill();
-			}
-		}
-		else {
-			$wd = new Watchdog ($name);
-			$wd->kill();
-		}
-		
+		Watchdog::kill_from_name($name);
 	}
 	
 	public static function watchdogGlobal (Base $f3, $url, $controler) : void
@@ -84,9 +56,9 @@ class WatchdogCliCtrl extends Ctrl
 			echo "[" . (new DateTime)->format(Stuff::datetime_sql_format) . "] : loop" . PHP_EOL;
 			
 			# check all (non global) WD
-			foreach (array_keys(static::commands) as $name) {
+			foreach (array_keys(WatchDog::get_commands_array()) as $name) {
 				if ($name !== "global") {
-					$command = static::commands [$name];
+					$command = WatchDog::get_commands_array() [$name];
 					$wd = new Watchdog ($name, $command);
 					$wd->runCached();
 				}

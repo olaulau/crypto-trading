@@ -1,6 +1,7 @@
 <?php
 namespace COMMON__\svc;
 
+use Base;
 use COMMON__\mdl\KeyValue;
 use COMMON__\svc\Process;
 use COMMON__\svc\Stuff;
@@ -118,6 +119,49 @@ class Watchdog
 		}
 		else {
 			return null;
+		}
+	}
+	
+	
+	public static function get_commands_array () : array
+	{
+		$f3 = Base::instance();
+		return [
+			"global" =>		"php index.php " . $f3->alias("watchdogGlobal") . " >> tmp/log/wd_global.log 2>&1",
+			"uds" =>		"php index.php " . $f3->alias("wsUds") . " >> tmp/log/wd_uds.log 2>&1",
+			"miniTicker" =>	"php index.php " . $f3->alias("wsMiniTicker") . " >> tmp/log/wd_miniTicker.log 2>&1"
+		];
+	}
+	
+	
+	public static function run_cached_from_name ($name) : void
+	{
+		if ($name === "global") { # run all WD
+			foreach (array_keys(WatchDog::get_commands_array()) as $name) {
+				$command = WatchDog::get_commands_array() [$name];
+				$wd = new Watchdog ($name, $command);
+				$wd->runCached();
+			}
+		}
+		else {
+			$command = WatchDog::get_commands_array() [$name];
+			$wd = new Watchdog ($name, $command);
+			$wd->runCached();
+		}
+	}
+	
+	
+	public static function kill_from_name ($name) : void
+	{
+		if ($name === "global") { # run all WD
+			foreach (array_keys(WatchDog::get_commands_array()) as $name) {
+				$wd = new Watchdog ($name,);
+				$wd->kill();
+			}
+		}
+		else {
+			$wd = new Watchdog ($name,);
+			$wd->kill();
 		}
 	}
 

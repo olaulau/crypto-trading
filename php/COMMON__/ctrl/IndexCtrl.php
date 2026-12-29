@@ -21,6 +21,7 @@ use COMMON__\svc\BigOrmQuery;
 use COMMON__\svc\binance\Binance;
 use COMMON__\svc\Buffer;
 use COMMON__\svc\Stuff;
+use COMMON__\svc\Watchdog;
 use DateTime;
 use DateTimeZone;
 use DB\SQL;
@@ -83,7 +84,7 @@ class IndexCtrl extends PrivateCtrl
 	public static function indexGET (Base $f3, $url, $controler)
 	{
 		# run watchdog
-		WatchdogCliCtrl::watchdogRun (); #TODO can produce some space / display
+		Watchdog::run_cached_from_name("global"); #TODO can produce some space / display
 		
 		$page = [
 			"module"	=>	"COMMON__",
