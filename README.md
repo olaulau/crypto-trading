@@ -89,6 +89,10 @@ watchdog stats
 
 watchdog tradingbot
 
+graph : autorefresh
+	- if currrent date is in displayed window, enter auto refresh mode
+	- set auto refresh timer based on candle size
+
 
 - store sim params in generic table
 	- simulate multithread (create all simulations to do without execution time, then each thread consumes them)

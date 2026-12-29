@@ -488,6 +488,7 @@ class SimulCtrl extends PrivateCtrl
 		$end_ts = $f3->get("GET.end");
 		$end_dt = DateTime::createFromTimestamp (Binance::to_real_timestamp ((int)$end_ts));
 		$end_tsms = $end_dt->getTimestamp() * 1000;
+		
 		$simulation_id = $f3->get("GET.simulation_id") ?? 0;
 		$simulation = Simulation::findOneBy ("id", $simulation_id);
 
@@ -573,14 +574,14 @@ class SimulCtrl extends PrivateCtrl
 			if (!empty ($klines_data)) {
 				$keyPoints = [
 					[
-						"x"		=> $min_x,
-						"y"		=> $min_y,
+						"x"		=> $min_x ?? 0,
+						"y"		=> $min_y ?? 0,
 						"label" => "min",
 						"color"	=> "orange",
 					],
 					[
-						"x"		=> $max_x,
-						"y"		=> $max_y,
+						"x"		=> $max_x ?? 0,
+						"y"		=> $max_y ?? 0,
 						"label"	=> "max",
 						"color" => "yellow",
 					]
@@ -613,7 +614,10 @@ class SimulCtrl extends PrivateCtrl
 			// stats
 			$nb_stats = count (IndexCtrl::$stats);
 			$i = 0;
-			$smoothing_stat = $simulation->get_param ("smoothing_stat");
+			$smoothing_stat = "";
+			if (!empty ($simulation)) {
+				$smoothing_stat = $simulation->get_param ("smoothing_stat");
+			}
 			foreach (IndexCtrl::$stats as $stat_name => $stat_conf) {
 				$sql = "
 					SELECT	open_time, open
@@ -648,7 +652,7 @@ class SimulCtrl extends PrivateCtrl
 						[
 							"label"				=> $stat_name,
 							"data"				=> $stats_data [$stat_name],
-							"hidden"			=> ($stat_name !== $smoothing_stat),
+							"hidden"			=> (!empty($smoothing_stat)) || ($stat_name !== $smoothing_stat),
 							"borderColor"		=> "rgba(0, 175, 0, {$alpha})",
 							"backgroundColor" 	=> "rgba(0, 175, 0, {$alpha})",
 							"borderWidth"		=> 2,
