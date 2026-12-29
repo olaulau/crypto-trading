@@ -1,5 +1,7 @@
 <?php
+use COMMON__\ctrl\WatchdogCliCtrl;
 use COMMON__\svc\Stuff;
+use COMMON__\svc\Watchdog;
 ?>
 		
 		<h1><?= $page["title"] ?></h1>
@@ -7,51 +9,35 @@ use COMMON__\svc\Stuff;
 		<div class="row">
 			<div class="col">
 				
-				<h3 class="mt-2">
-					<a href="<?= $BASE . $f3->alias("watchdog" . ($global_watchdog->isRunning() ? "Kill" : "Run"), ["name" => "global"]) ?>" class="disabled">
-						<div class="form-check form-switch d-inline-block">
-							<input class="form-check-input" type="checkbox" role="switch" id="wd_global" disabled <?= $global_watchdog->isRunning() ? "checked" : "" ?>>
-							<label class="form-check-label" for="wd_global"></label>
-						</div>
-						global
-					</a>
-					<?php
-					$last_update_dt = $global_watchdog->getLastUpdate(); /** @var DateTimeInterface $last_update_dt */
-					if (!empty ($last_update_dt)) {
-						$diff = $last_update_dt->diff(new dateTime);
-						?>
-						<?= $last_update_dt->format(Stuff::datetime_french_format) ?>
-						(
-						<?= $diff->y ? $diff->y."y" : "" ?> <?= $diff->m ? $diff->m."m" : "" ?> <?= $diff->d ? $diff->d."d" : "" ?> 
-						<?= $diff->h ? $diff->h."h" : "" ?> <?= $diff->i ? $diff->i."m" : "" ?> <?= $diff->s ? $diff->s."s" : "" ?>
-						 ago )
-						<?php
-					}
+				<?php
+				foreach (array_keys (WatchdogCliCtrl::commands) as $name) {
+					$wd = new Watchdog ($name);
 					?>
-				</h3>
-				
-				<h3 class="mt-2">
-					<a href="<?= $BASE . $f3->alias("watchdog" . ($uds_watchdog->isRunning() ? "Kill" : "Run"), ["name" => "uds"]) ?> ">
-						<div class="form-check form-switch d-inline-block">
-							<input class="form-check-input" type="checkbox" role="switch" id="wd_uds" disabled <?= $uds_watchdog->isRunning() ? "checked" : "" ?>>
-							<label class="form-check-label" for="wd_uds"></label>
-						</div>
-						uds
-					</a>
-					<?php
-					$last_update_dt = $uds_watchdog->getLastUpdate(); /** @var DateTimeInterface $last_update_dt */
-					if (!empty ($last_update_dt)) {
-						$diff = $last_update_dt->diff(new dateTime);
-						?>
-						<?= $last_update_dt->format(Stuff::datetime_french_format) ?>
-						(
-						<?= $diff->y ? $diff->y."y" : "" ?> <?= $diff->m ? $diff->m."m" : "" ?> <?= $diff->d ? $diff->d."d" : "" ?> 
-						<?= $diff->h ? $diff->h."h" : "" ?> <?= $diff->i ? $diff->i."m" : "" ?> <?= $diff->s ? $diff->s."s" : "" ?>
-						 ago )
+					<h3 class="mt-2">
+						<a href="<?= $BASE . $f3->alias("watchdog" . ($wd->isRunning() ? "Kill" : "Run"), ["name" => $name]) ?>" class="disabled">
+							<div class="form-check form-switch d-inline-block">
+								<input class="form-check-input" type="checkbox" role="switch" id="wd_<?= $name ?>" disabled <?= $wd->isRunning() ? "checked" : "" ?>>
+								<label class="form-check-label" for="wd_<?= $name ?>"></label>
+							</div>
+							<?= $name ?>
+						</a>
 						<?php
-					}
-					?>
-				</h3>
+						$last_update_dt = $wd->getLastUpdate(); /** @var DateTimeInterface $last_update_dt */
+						if (!empty ($last_update_dt)) {
+							$diff = $last_update_dt->diff(new dateTime);
+							?>
+							<?= $last_update_dt->format(Stuff::datetime_french_format) ?>
+							(
+							<?= $diff->y ? $diff->y."y" : "" ?> <?= $diff->m ? $diff->m."m" : "" ?> <?= $diff->d ? $diff->d."d" : "" ?> 
+							<?= $diff->h ? $diff->h."h" : "" ?> <?= $diff->i ? $diff->i."m" : "" ?> <?= $diff->s ? $diff->s."s" : "" ?>
+							ago )
+							<?php
+						}
+						?>
+					</h3>
+					<?php
+				}
+				?>
 				
 			</div>
 		</div>

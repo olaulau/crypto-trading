@@ -12,9 +12,10 @@ class WatchdogCliCtrl extends Ctrl
 {
 	
 
-	private const array commands = [
+	public const array commands = [
 		"global" =>		"php index.php watchdog global >> tmp/log/wd_global.log 2>&1",
 		"uds" =>		"php index.php ws uds >> tmp/log/wd_uds.log 2>&1",
+		"miniTicker" =>	"php index.php ws miniTicker >> tmp/log/wd_miniTicker.log 2>&1"
 	];
 	
 	public static function beforeRoute ()

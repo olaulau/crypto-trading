@@ -72,7 +72,7 @@ class BinanceWsAPI
 	public static function userDataStream ()
 	{
 		$binance_conf = Binance::get_conf ();
-		$wd_uds = new Watchdog ("uds");
+		$wd = new Watchdog ("uds");
 
 		# setup WS
 		$keepAliveInterval = 30 * 60; // 30 min (max 60 min)
@@ -86,7 +86,7 @@ class BinanceWsAPI
 				//////////
 
 				while (1 === 1) {
-					$wd_uds->markAsUpdated ();
+					$wd->markAsUpdated ();
 						
 					#  keep-alive
 					if (time() - $lastKeepAlive >= $keepAliveInterval) {
@@ -362,6 +362,7 @@ array(11) {
 
 		$binance_conf = Binance::get_conf ();
 		$url = $binance_conf ["ws_url"] . "/!miniTicker@arr";
+		$wd = new Watchdog ("miniticker");
 		
 		while (1 === 1) {
 			$config = new Configuration;
@@ -373,6 +374,7 @@ array(11) {
 			echo "[" . (new DateTime)->format (Stuff::datetime_sql_format) . "] connexion opened" . PHP_EOL;
 	
 			while (1 === 1) {
+				$wd->markAsUpdated ();
 				try {
 					# read message
 					$msg = $ws_client->receive();
