@@ -6,6 +6,7 @@ use Cache;
 use COMMON__\mdl\Kline;
 use COMMON__\svc\binance\BinanceWsAPI;
 use COMMON__\svc\Stuff;
+use COMMON__\svc\Watchdog;
 use DateInterval;
 use DateTime;
 use DB\SQL;
@@ -66,24 +67,24 @@ class CliCtrl extends Ctrl
 	
 	public static function ticker24h (Base $f3, $url, $controler) : void
 	{
+		static::prepareCli ();
 		$symbol = $f3->get("PARAMS.symbol");
 		if (empty($symbol)) {
 			die("empty symbol param");
 		}
 		
-		static::prepareCli ();
 		BinanceWsAPI::ticker24h($symbol);
 	}
 	
 	
 	public static function bookTicker (Base $f3, $url, $controler) : void
 	{
+		static::prepareCli ();
 		$symbol = $f3->get("PARAMS.symbol");
 		if (empty ($symbol)) {
 			die ("empty symbol param");
 		}
 		
-		static::prepareCli ();
 		BinanceWsAPI::bookTicker ($symbol);
 	}
 	
@@ -94,7 +95,7 @@ class CliCtrl extends Ctrl
 		BinanceWsAPI::userDataStream ();
 	}
 	
-	
+	/*
 	public static function cron (Base $f3, $url, $controler) : void
 	{
 		echo "[" . (new DateTime)->format(Stuff::datetime_sql_format) . "] : cron controller" . PHP_EOL;
@@ -111,27 +112,35 @@ class CliCtrl extends Ctrl
 		
 		if ($cache->exists($cache_key) === false) {
 			echo "[" . (new DateTime)->format(Stuff::datetime_sql_format) . "] : cron minutely" . PHP_EOL;
-			static::purgeKline1s ();
 			$cache->set($cache_key, true, $cache_ttl);
 		}
 	}
+	*/
 
-	private static function purgeKline1s () : void
+	public static function purgeKline1s (Base $f3, $url, $controler) : void
 	{
-		echo "[" . (new DateTime)->format(Stuff::datetime_sql_format) . "] : purgeKline1s" . PHP_EOL;
+		static::prepareCli ();
 		$f3 = Base::instance();
 		$db = $f3->get("db"); /** @var SQL $db */
-
-		$sql = "
-			DELETE FROM " . Kline::table . "
-			WHERE candle_size = ?
-			AND open_time < ?
-		";
-		$params = [
-			"1s",
-			(new DateTime)->sub(new DateInterval("PT1H"))->format(Stuff::datetime_sql_format) ,
-		];
-		$db->exec($sql, $params);
+		$wd = new Watchdog ("purgeKline1s");
+		
+		while (1 === 1) {
+			$wd->markAsUpdated();
+			echo "[" . (new DateTime)->format(Stuff::datetime_sql_format) . "] : purgeKline1s" . PHP_EOL;
+			
+			$sql = "
+				DELETE FROM " . Kline::table . "
+				WHERE candle_size = ?
+				AND open_time < ?
+			";
+			$params = [
+				"1s",
+				(new DateTime)->sub(new DateInterval("PT1H"))->format(Stuff::datetime_sql_format) ,
+			];
+			$db->exec($sql, $params);
+			
+			sleep (60);
+		}
 	}
 	
 }

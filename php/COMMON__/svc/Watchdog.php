@@ -139,6 +139,10 @@ class Watchdog
 				"command"	=> 	"php index.php " . $f3->alias("wsMiniTicker") . " >> tmp/log/wd_miniTicker.log 2>&1",
 				"cache_ttl"	=>	10,
 			],
+			"purgeKline1s"=>	[
+				"command"	=> 	"php index.php " . $f3->alias("purgeKline1s") . " >> tmp/log/wd_purgeKline1s.log 2>&1",
+				"cache_ttl"	=>	2*60,
+			],
 		];
 	}
 	

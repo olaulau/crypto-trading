@@ -78,9 +78,6 @@ default password is ```admin```, don't forget to change it (see ```user[.dist].i
 
 
 ## TODO
-qui fait la purge kline1s de 1h ?
-watchdog purge ?
-
 watchdog candles
 watchdog stats
 
