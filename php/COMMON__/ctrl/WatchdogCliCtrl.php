@@ -58,9 +58,7 @@ class WatchdogCliCtrl extends Ctrl
 			# check all (non global) WD
 			foreach (array_keys(WatchDog::get_commands_array()) as $name) {
 				if ($name !== "global") {
-					$command = WatchDog::get_commands_array() [$name];
-					$wd = new Watchdog ($name, $command);
-					$wd->runCached();
+					Watchdog::run_cached_from_name($name);
 				}
 			}
 			

@@ -127,25 +127,34 @@ class Watchdog
 	{
 		$f3 = Base::instance();
 		return [
-			"global" =>		"php index.php " . $f3->alias("watchdogGlobal") . " >> tmp/log/wd_global.log 2>&1",
-			"uds" =>		"php index.php " . $f3->alias("wsUds") . " >> tmp/log/wd_uds.log 2>&1",
-			"miniTicker" =>	"php index.php " . $f3->alias("wsMiniTicker") . " >> tmp/log/wd_miniTicker.log 2>&1"
+			"global"	=>	[
+				"command"	=>	"php index.php " . $f3->alias("watchdogGlobal") . " >> tmp/log/wd_global.log 2>&1",
+				"cache_ttl"	=>	60,
+			],
+			"uds"		=>	[
+				"command"	=> 	"php index.php " . $f3->alias("wsUds") . " >> tmp/log/wd_uds.log 2>&1",
+				"cache_ttl"	=>	60,
+			],
+			"miniTicker"=>	[
+				"command"	=> 	"php index.php " . $f3->alias("wsMiniTicker") . " >> tmp/log/wd_miniTicker.log 2>&1",
+				"cache_ttl"	=>	10,
+			],
 		];
 	}
 	
 	
 	public static function run_cached_from_name ($name) : void
 	{
+		$wds = WatchDog::get_commands_array();
 		if ($name === "global") { # run all WD
-			foreach (array_keys(WatchDog::get_commands_array()) as $name) {
-				$command = WatchDog::get_commands_array() [$name];
+			foreach (array_keys($wds) as $name) {
+				$command = $wds [$name] ["command"];
 				$wd = new Watchdog ($name, $command);
 				$wd->runCached();
 			}
 		}
 		else {
-			$command = WatchDog::get_commands_array() [$name];
-			$wd = new Watchdog ($name, $command);
+			$wd = new Watchdog ($name, $wds [$name] ["command"], $wds [$name] ["cache_ttl"]);
 			$wd->runCached();
 		}
 	}
@@ -155,12 +164,12 @@ class Watchdog
 	{
 		if ($name === "global") { # run all WD
 			foreach (array_keys(WatchDog::get_commands_array()) as $name) {
-				$wd = new Watchdog ($name,);
+				$wd = new Watchdog ($name);
 				$wd->kill();
 			}
 		}
 		else {
-			$wd = new Watchdog ($name,);
+			$wd = new Watchdog ($name);
 			$wd->kill();
 		}
 	}
