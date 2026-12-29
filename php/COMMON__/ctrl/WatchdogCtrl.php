@@ -29,14 +29,14 @@ class WatchdogCtrl extends PrivateCtrl
 
 	public static function watchdogRunGET (Base $f3, $url, $controler) : void
 	{
-		WatchdogCliCtrl::watchdogRun();
+		WatchdogCliCtrl::watchdogRun($f3, $url, $controler);
 		$f3->reroute("@watchdog");
 	}
 	
 	
 	public static function watchdogKillGET (Base $f3, $url, $controler) : void
 	{
-		WatchdogCliCtrl::watchdogKill();
+		WatchdogCliCtrl::watchdogKill($f3, $url, $controler);
 		$f3->reroute("@watchdog");
 	}
 	

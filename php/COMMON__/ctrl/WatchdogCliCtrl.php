@@ -29,12 +29,11 @@ class WatchdogCliCtrl extends Ctrl
 	}
 	
 	
-	public static function watchdogRun () : void
+	public static function watchdogRun (Base $f3, $url, $controler) : void
 	{
-		$f3 = Base::instance();
 		$name = $f3->get("PARAMS.name");
 		if (empty (static::commands [$name])) {
-			throw new ErrorException("wd name unknown");
+			throw new ErrorException("wd name unknown : $name");
 		}
 		
 		$command = static::commands [$name];
@@ -42,12 +41,11 @@ class WatchdogCliCtrl extends Ctrl
 		$wd->runCached();
 	}
 	
-	public static function watchdogKill () : void
+	public static function watchdogKill (Base $f3, $url, $controler) : void
 	{
-		$f3 = Base::instance();
 		$name = $f3->get("PARAMS.name");
 		if (empty (static::commands [$name])) {
-			throw new ErrorException("wd name unknown");
+			throw new ErrorException("wd name unknown: $name");
 		}
 		
 		$command = static::commands [$name];
@@ -55,9 +53,8 @@ class WatchdogCliCtrl extends Ctrl
 		$wd->kill();
 	}
 	
-	public static function watchdogGlobal () : void
+	public static function watchdogGlobal (Base $f3, $url, $controler) : void
 	{
-		$f3 = Base::instance();
 		CliCtrl::prepareCli ();
 		
 		echo "[" . (new DateTime)->format(Stuff::datetime_sql_format) . "] : watchdogGlobal ()" . PHP_EOL;
