@@ -5,10 +5,17 @@ use Base;
 use COMMON__\svc\Stuff;
 use COMMON__\svc\Watchdog;
 use DateTime;
+use ErrorException;
 
 
 class WatchdogCliCtrl extends Ctrl
 {
+	
+
+	private const array commands = [
+		"global" =>		"php index.php watchdog global >> tmp/log/wd_global.log 2>&1",
+		"uds" =>		"php index.php ws uds >> tmp/log/wd_uds.log 2>&1",
+	];
 	
 	public static function beforeRoute ()
 	{
@@ -22,50 +29,53 @@ class WatchdogCliCtrl extends Ctrl
 	}
 	
 	
-	public static function breadcrumbs ()
-	{
-		$res = [];
-		return $res;
-	}
-
-
 	public static function watchdogRun () : void
 	{
-		$w = new Watchdog ("global", "php index.php watchdog global script >> tmp/log/watchdog.log 2>&1");
-		$w->runCached(); #TODO use $f3->alias("") for command;
+		$f3 = Base::instance();
+		$name = $f3->get("PARAMS.name");
+		if (empty (static::commands [$name])) {
+			throw new ErrorException("wd name unknown");
+		}
+		
+		$command = static::commands [$name];
+		$wd = new Watchdog ($name, $command);
+		$wd->runCached();
 	}
 	
 	public static function watchdogKill () : void
 	{
-		$w = new Watchdog ("global");
-		$w->kill();
+		$f3 = Base::instance();
+		$name = $f3->get("PARAMS.name");
+		if (empty (static::commands [$name])) {
+			throw new ErrorException("wd name unknown");
+		}
 		
-		#TODO kill others watchdog
+		$command = static::commands [$name];
+		$wd = new Watchdog ($name, $command);
+		$wd->kill();
 	}
 	
-	public static function watchdogGlobalScript () : void
+	public static function watchdogGlobal () : void
 	{
-		CliCtrl::prepareCli ();
-
 		$f3 = Base::instance();
+		CliCtrl::prepareCli ();
 		
-		echo "[" . (new DateTime)->format(Stuff::datetime_sql_format) . "] : watchdogScript ()" . PHP_EOL;
-		
-		$watchdog_global = new Watchdog ("global");
+		echo "[" . (new DateTime)->format(Stuff::datetime_sql_format) . "] : watchdogGlobal ()" . PHP_EOL;
 		
 		# while true loop
+		$wd_global = new Watchdog ("global");
 		while (1 === 1) {
 			# store last update into db
-			$watchdog_global->markAsUpdated ();
+			$wd_global->markAsUpdated ();
 			
 			#TODO do stuff
 			echo "[" . (new DateTime)->format(Stuff::datetime_sql_format) . "] : loop" . PHP_EOL;
 
-			$watchdog_uds = new Watchdog ("uds", "php index.php " . $f3->alias("wsUds") . " >> tmp/log/ws_uds.log 2>&1");
-			$watchdog_uds->runCached(); #TODO test !
-			#TODO add to watchdog page
+			$wd_uds = new Watchdog ("uds", static::commands ["uds"]);
+			$wd_uds->runCached();
 			
-			# sleep 5
+			#TODO add miniTicker
+			
 			sleep (5);
 		}
 	}

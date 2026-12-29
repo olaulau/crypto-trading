@@ -5,6 +5,7 @@ use Base;
 use COMMON__\mdl\Balance;
 use COMMON__\mdl\Kline;
 use COMMON__\svc\Stuff;
+use COMMON__\svc\Watchdog;
 use DateTime;
 use DB\SQL;
 use ErrorException;
@@ -71,9 +72,9 @@ class BinanceWsAPI
 	public static function userDataStream ()
 	{
 		$binance_conf = Binance::get_conf ();
+		$wd_uds = new Watchdog ("uds");
 
 		# setup WS
-		
 		$keepAliveInterval = 30 * 60; // 30 min (max 60 min)
 		$lastKeepAlive = time();
 		
@@ -85,6 +86,8 @@ class BinanceWsAPI
 				//////////
 
 				while (1 === 1) {
+					$wd_uds->markAsUpdated ();
+						
 					#  keep-alive
 					if (time() - $lastKeepAlive >= $keepAliveInterval) {
 						echo "[" . (new DateTime)->format (Stuff::datetime_sql_format) . "] keep alive" . PHP_EOL;

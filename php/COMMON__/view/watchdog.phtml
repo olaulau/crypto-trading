@@ -8,11 +8,11 @@ use COMMON__\svc\Stuff;
 			<div class="col">
 				
 				<h3 class="mt-2">
-					<div class="form-check form-switch d-inline-block">
-						<input class="form-check-input" type="checkbox" role="switch" id="global_watchdog" disabled <?= $global_watchdog->isRunning() ? "checked" : "" ?>>
-						<label class="form-check-label" for="global_watchdog"></label>
-					</div>
-					<a href="<?= $BASE . $f3->alias("watchdog" . ($global_watchdog->isRunning() ? "Kill" : "Run")) ?> ">
+					<a href="<?= $BASE . $f3->alias("watchdog" . ($global_watchdog->isRunning() ? "Kill" : "Run"), ["name" => "global"]) ?>" class="disabled">
+						<div class="form-check form-switch d-inline-block">
+							<input class="form-check-input" type="checkbox" role="switch" id="wd_global" disabled <?= $global_watchdog->isRunning() ? "checked" : "" ?>>
+							<label class="form-check-label" for="wd_global"></label>
+						</div>
 						global
 					</a>
 					<?php
@@ -31,11 +31,11 @@ use COMMON__\svc\Stuff;
 				</h3>
 				
 				<h3 class="mt-2">
-					<div class="form-check form-switch d-inline-block">
-						<input class="form-check-input" type="checkbox" role="switch" id="global_watchdog" disabled <?= $uds_watchdog->isRunning() ? "checked" : "" ?>>
-						<label class="form-check-label" for="global_watchdog"></label>
-					</div>
-					<a href="<?= $BASE . $f3->alias("watchdog" . ($uds_watchdog->isRunning() ? "Kill" : "Run")) ?> ">
+					<a href="<?= $BASE . $f3->alias("watchdog" . ($uds_watchdog->isRunning() ? "Kill" : "Run"), ["name" => "uds"]) ?> ">
+						<div class="form-check form-switch d-inline-block">
+							<input class="form-check-input" type="checkbox" role="switch" id="wd_uds" disabled <?= $uds_watchdog->isRunning() ? "checked" : "" ?>>
+							<label class="form-check-label" for="wd_uds"></label>
+						</div>
 						uds
 					</a>
 					<?php
@@ -57,3 +57,8 @@ use COMMON__\svc\Stuff;
 		</div>
 
 		</main>
+		<script>
+			setInterval(() => {
+				window.location.reload();
+			}, 5000);
+		</script>

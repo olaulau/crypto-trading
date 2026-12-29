@@ -61,7 +61,7 @@ class Watchdog
 	public function runCached () : void
 	{
 		if ($this->isRunning () === false) {
-			$this->kill (); # may be hanged
+			@$this->kill (); # may be hanged
 			$this->launch ();
 		}
 	}

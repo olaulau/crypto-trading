@@ -59,7 +59,7 @@ class CliCtrl extends Ctrl
 
 	public static function miniTicker (Base $f3, $url, $controler) : void
 	{
-		static::prepareCli ();
+		static::prepareCli (); #TODO refacto into beforeRoute ? make an abstract class ?
 		BinanceWsAPI::miniTicker ();
 	}
 	
