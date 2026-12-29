@@ -36,9 +36,18 @@ class WatchdogCliCtrl extends Ctrl
 			throw new ErrorException("wd name unknown : $name");
 		}
 		
-		$command = static::commands [$name];
-		$wd = new Watchdog ($name, $command);
-		$wd->runCached();
+		if ($name === "global") { # run all WD
+			foreach (array_keys(static::commands) as $name) {
+				$command = static::commands [$name];
+				$wd = new Watchdog ($name, $command);
+				$wd->runCached();
+			}
+		}
+		else {
+			$command = static::commands [$name];
+			$wd = new Watchdog ($name, $command);
+			$wd->runCached();
+		}
 	}
 	
 	public static function watchdogKill (Base $f3, $url, $controler) : void
@@ -48,15 +57,22 @@ class WatchdogCliCtrl extends Ctrl
 			throw new ErrorException("wd name unknown: $name");
 		}
 		
-		$command = static::commands [$name];
-		$wd = new Watchdog ($name, $command);
-		$wd->kill();
+		if ($name === "global") { # kill all WD
+			foreach (array_keys(static::commands) as $name) {
+				$wd = new Watchdog ($name);
+				$wd->kill();
+			}
+		}
+		else {
+			$wd = new Watchdog ($name);
+			$wd->kill();
+		}
+		
 	}
 	
 	public static function watchdogGlobal (Base $f3, $url, $controler) : void
 	{
 		CliCtrl::prepareCli ();
-		
 		echo "[" . (new DateTime)->format(Stuff::datetime_sql_format) . "] : watchdogGlobal ()" . PHP_EOL;
 		
 		# while true loop
@@ -64,14 +80,16 @@ class WatchdogCliCtrl extends Ctrl
 		while (1 === 1) {
 			# store last update into db
 			$wd_global->markAsUpdated ();
-			
-			#TODO do stuff
 			echo "[" . (new DateTime)->format(Stuff::datetime_sql_format) . "] : loop" . PHP_EOL;
-
-			$wd_uds = new Watchdog ("uds", static::commands ["uds"]);
-			$wd_uds->runCached();
 			
-			#TODO add miniTicker
+			# check all (non global) WD
+			foreach (array_keys(static::commands) as $name) {
+				if ($name !== "global") {
+					$command = static::commands [$name];
+					$wd = new Watchdog ($name, $command);
+					$wd->runCached();
+				}
+			}
 			
 			sleep (5);
 		}
