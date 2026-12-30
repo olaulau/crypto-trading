@@ -19,9 +19,9 @@ use COMMON__\mdl\SpotTrade;
 use COMMON__\mdl\Stat;
 use COMMON__\svc\BigOrmQuery;
 use COMMON__\svc\binance\Binance;
-use COMMON__\svc\Buffer;
+use COMMON__\svc\crypto\CandleSvc;
+use COMMON__\svc\crypto\StatsSvc;
 use COMMON__\svc\Stuff;
-use COMMON__\svc\Watchdog;
 use DateTime;
 use DateTimeZone;
 use DB\SQL;
@@ -35,34 +35,9 @@ class IndexCtrl extends PrivateCtrl
 	
 	public final static $binance_data_directory = __DIR__ . "/../../../data/binance/";
 	public final static $symbol = "ETHEUR";
-	public final static $small_candle_size = "15m";
 	public final static $sql_read_limit = 10000;
-
-	public final static $stats = [
-		//TODO use index in code, and remove "name" property
-		"SMA4" => [
-			"type"		=> "SMA",
-			"size"		=> 4,
-			"name"		=> "SMA4",
-		],
-		"SMA10" => [
-			"type"		=> "SMA",
-			"size"		=> 10,
-			"name"		=> "SMA10",
-		],
-		"SMA25" => [
-			"type"		=> "SMA",
-			"size"		=> 25,
-			"name"		=> "SMA25",
-		],
-		"SMA100" => [
-			"type"		=> "SMA",
-			"size"		=> 100,
-			"name"		=> "SMA100",
-		],
-	];
 	
-
+	
 	public static function beforeRoute ()
 	{
 		parent::beforeRoute();
@@ -84,7 +59,8 @@ class IndexCtrl extends PrivateCtrl
 	public static function indexGET (Base $f3, $url, $controler)
 	{
 		# run watchdog
-		Watchdog::run_cached_from_name("global"); #TODO can produce some space / display
+		// Watchdog::run_cached_from_name("global"); #TODO can produce some space / display /////////////////////////
+		/////////////////////////////
 		
 		$page = [
 			"module"	=>	"COMMON__",
@@ -110,6 +86,7 @@ class IndexCtrl extends PrivateCtrl
 		KeyValue::drop_table();
 		
 		SimulationStep::drop_table();
+		SimulationParam::drop_table();
 		Simulation::drop_table();
 		Kline::drop_table();
 		
@@ -154,7 +131,7 @@ class IndexCtrl extends PrivateCtrl
 		
 		while (!$start_dt->diff ($end_dt)->invert) {
 			$month = $start_dt->format ("Y-m");
-			$filename = static::$symbol."-".static::$small_candle_size."-{$month}"; //TODO .zip
+			$filename = static::$symbol."-".CandleSvc::$small_candle_size."-{$month}"; //TODO .zip
 			$url = "{$base_path}{$filename}.zip";
 			$dest = static::$binance_data_directory . $filename; #TODO test var refacto
 			
@@ -276,7 +253,7 @@ class IndexCtrl extends PrivateCtrl
 
 		foreach (Binance::candles as $big_candle_size => $big_candle_duration) {
 			echo "<b>{$big_candle_size} = {$big_candle_duration}s</b> <br/>" . PHP_EOL;
-			$candles_available = self::candles_available (static::$symbol, $f3->get("simulation.start_sql"), $f3->get("simulation.end_sql"));
+			$candles_available = CandleSvc::candles_available (static::$symbol, $f3->get("simulation.start_sql"), $f3->get("simulation.end_sql"));
 			if (in_array ($big_candle_size, $candles_available)) {
 				echo "candle already available <br/>" . PHP_EOL;
 			}
@@ -302,123 +279,12 @@ class IndexCtrl extends PrivateCtrl
 					echo "ERROR : no candle suitable for calculation of " . static::$symbol . " {$big_candle_size} <br/>" . PHP_EOL;
 				}
 				else {
-					self::candle_calculate (static::$symbol, $f3->get("simulation.start_sql"), $f3->get("simulation.end_sql"), $small_candle_size, $big_candle_size);
+					CandleSvc::candle_calculate (static::$symbol, $f3->get("simulation.start_sql"), $f3->get("simulation.end_sql"), $small_candle_size, $big_candle_size);
 				}
 			}
 			echo "<br/>" . PHP_EOL;
 		}
 		exit;
-	}
-
-	private static function candle_calculate (string $symbol, string $start, string $end, string $small_candle_size, string $big_candle_size)
-	{
-		$f3 = Base::instance();
-		$db = $f3->get("db"); /** @var SQL $db */
-
-		# start reading data
-		echo "computing {$symbol} candles from {$small_candle_size} to {$big_candle_size} ... <br/>" . PHP_EOL;
-		$candle_seconds = Binance::candles [$big_candle_size];
-
-		$cpt_big_candle = 0;
-		$start_time = microtime (true);
-		$filter = ["symbol = ? AND candle_size = ? AND ? <= open_time AND open_time <= ?", $symbol, $small_candle_size, $start, $end];
-		$options = ["order" => "open_time ASC"];
-		$bq = new BigOrmQuery (Kline::class, $filter, $options);
-		
-		while ($kline_wrapper = $bq->next()) {
-			if (empty ($big_candle)) { # first candle
-				# clone first candle
-				$big_candle = new Kline();
-				$kline_casted = $kline_wrapper->cast();
-				$kline_casted ["open_time"] = gmdate ('Y-m-d H:i:s', floor ($kline_casted ["open_time"]->getTimestamp())); // UTC
-				$kline_casted ["close_time"] = gmdate ('Y-m-d H:i:s', floor ($kline_casted ["close_time"]->getTimestamp()));
-				unset ($kline_casted ["_id"]);
-				$big_candle->copyfrom ($kline_casted);
-				$big_candle->candle_size = $big_candle_size;
-			}
-			else { # Nth candle
-				$big_candle->aggregateWith ($kline_wrapper);
-
-				$close_time = $kline_wrapper->close_time; /** @var DateTime $close_time */
-				$close_ts = $close_time->getTimestamp();
-				if ((($close_ts+1) % $candle_seconds) === 0) { //////////
-					try {
-						$big_candle->save();
-					}
-					catch (Throwable $t) {
-						echo $t->getMessage() . " <br/>" . PHP_EOL;
-					}
-					$big_candle = null;
-					$cpt_big_candle ++;
-				}
-			}
-		}
-		
-		$end_time = microtime (true);
-		$duration = ($end_time - $start_time) * 1000;
-		$duration_txt = number_format ($duration, 2, ",", " ");
-		$rate = $cpt_big_candle / $duration * 1000;
-		$rate_txt = number_format ($rate, 2, ",", " ");
-		echo "{$cpt_big_candle} rows in {$duration_txt} ms ({$rate_txt} / s) <br/>" . PHP_EOL;
-		echo "<br/>" . PHP_EOL;
-	}
-
-	public static function candles_available (string $symbol, string $start, string $end) : array
-	{
-		$f3 = Base::instance();
-		$db = $f3->get("db"); /** @var SQL $db */
-		
-		$sql = "
-			SELECT	DISTINCT (candle_size)
-			FROM	" . Kline::table . "
-			WHERE	symbol = ?
-			AND		open_time >= ?
-			AND		close_time <= ?
-		";
-		$params = [$symbol, $start, $end];
-		$data = $db->exec($sql, $params);
-		$res = array_column($data, "candle_size");
-		$res = array_intersect(array_keys(Binance::candles), $res); // sort $res by size ASC, like in Binance::candles
-		return $res;
-		
-	}
-	
-	private static function candles_aggregate (Buffer $candles, string $big_candle_size) : ?Kline // TODO soon useless ?
-	{
-		if ($candles->empty()) {
-			return null;
-		}
-
-		$res = new Kline;
-		$res->symbol = static::$symbol;
-		$res->candle_size = $big_candle_size;
-		
-		$first_candle = $candles->first();
-		$last_candle = $candles->last();
-		$res->open_time = $first_candle -> open_time;
-		$res->open = $first_candle -> open;
-		$res->close = $last_candle -> close;
-		$res->close_time = $last_candle -> close_time;
-		$res->ignore = 0;
-		
-		$res->high = $first_candle->high;
-		$res->low = $first_candle->low;
-		$res->volume = 0;
-		$res->quote_asset_volume = 0;
-		$res->number_of_trades = 0;
-		$res->taker_buy_base_asset_volume = 0;
-		$res->taker_buy_quote_asset_volume = 0;
-		foreach ($candles->get_data() as $candle) {
-			$res->high = max ($candle->high, $res->high);
-			$res->low = min ($candle->low, $res->low);
-			$res->volume += $candle->volume;
-			$res->quote_asset_volume += $candle->quote_asset_volume;
-			$res->number_of_trades += $candle->number_of_trades;
-			$res->taker_buy_base_asset_volume += $candle->taker_buy_base_asset_volume;
-			$res->taker_buy_quote_asset_volume += $candle->taker_buy_quote_asset_volume;
-		}
-		
-		return $res;
 	}
 	
 	
@@ -429,20 +295,16 @@ class IndexCtrl extends PrivateCtrl
 		
 		# cleanup
 		echo "cleaning up statistics for " . static::$symbol . " ... <br/>" . PHP_EOL;
-		$sql = "
-			DELETE FROM " . Stat::table . "
-			WHERE	symbol = ?
-		";
-		$params = [static::$symbol];
-		$res = $db->exec ($sql, $params);
+		StatsSvc::cleanup(static::$symbol);
 		echo "<br/>" . PHP_EOL;
 
-		$candles_available = self::candles_available (static::$symbol, $f3->get("simulation.start_sql"), $f3->get("simulation.end_sql"));
+		$candles_available = CandleSvc::candles_available (static::$symbol, $f3->get("simulation.start_sql"), $f3->get("simulation.end_sql"));
 		if (empty ($candles_available)) {
 			throw new ErrorException ("no candles available");
 		}
 		
 		# calculate stat for smallest candle
+		$candles_available = array_values ($candles_available);
 		$small_candle = $candles_available [0];
 		echo "calculating " . static::$symbol . " statistics from {$small_candle} candles ...<br/>" . PHP_EOL;
 		$kline = new Kline;
@@ -460,7 +322,7 @@ class IndexCtrl extends PrivateCtrl
 			$kline_casted ["open_time"] = gmdate ('Y-m-d H:i:s', floor ($kline_casted ["open_time"]->getTimestamp())); // UTC
 			unset ($kline_casted ["_id"]);
 
-			foreach (self::$stats as $stat_conf) {
+			foreach (StatsSvc::$stats as $stat_conf) {
 				if (empty ($stats_windows [$stat_conf ["name"]])) {
 					$stats_windows [$stat_conf ["name"]] = [];
 				}
@@ -468,8 +330,8 @@ class IndexCtrl extends PrivateCtrl
 				if (count ($stats_windows [$stat_conf ["name"]]) >= $stat_conf ["size"]) {
 					array_shift ($stats_windows [$stat_conf ["name"]]);
 				}
-				array_push ($stats_windows [$stat_conf ["name"]], $kline ["open"]);
-				$stat_value = array_sum ($stats_windows [$stat_conf ["name"]]) / count ($stats_windows [$stat_conf ["name"]]);
+				array_push ($stats_windows [$stat_conf ["name"]], $kline_casted ["open"]);
+				$stat_value = array_sum ($stats_windows [$stat_conf ["name"]]) / count ($stats_windows [$stat_conf ["name"]]); # SMA
 
 				$stat = new Stat;
 				$stat->copyfrom ($kline_casted);
@@ -504,9 +366,6 @@ class IndexCtrl extends PrivateCtrl
 	
 	private static function substat_calculate (string $symbol, string $start, string $end, string $small_candle_size, string $big_candle_size)
 	{
-		$f3 = Base::instance();
-		$db = $f3->get("db"); /** @var SQL $db */
-
 		# start reading data
 		echo "derivating {$symbol} stats from {$small_candle_size} to {$big_candle_size} ... <br/>" . PHP_EOL;
 		$big_candle_duration = Binance::candles [$big_candle_size];

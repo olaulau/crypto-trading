@@ -7,9 +7,10 @@ use COMMON__\mdl\Simulation;
 use COMMON__\mdl\SimulationParam;
 use COMMON__\mdl\SimulationStep;
 use COMMON__\mdl\Stat;
-use COMMON__\svc\BigOrmQuery;
 use COMMON__\svc\BigSqlQuery;
 use COMMON__\svc\binance\Binance;
+use COMMON__\svc\crypto\CandleSvc;
+use COMMON__\svc\crypto\StatsSvc;
 use COMMON__\svc\Stuff;
 use DateTime;
 use DateTimeImmutable;
@@ -193,7 +194,7 @@ class SimulCtrl extends PrivateCtrl
 		
 		$simulation_params = [
 			"algorythm"			=>	"simple margin, with stop loss and re entry",
-			"candle_size"		=>	IndexCtrl::$small_candle_size,
+			"candle_size"		=>	CandleSvc::$small_candle_size,
 			"smoothing_stat"	=>	$sma_name,
 			"sell_min_margin"	=>	$sell_min_margin,
 			"sell_floor_margin"	=>	$sell_floor_margin,
@@ -217,7 +218,7 @@ class SimulCtrl extends PrivateCtrl
 			AND		s.name = ?
 			ORDER BY id ASC
 		";
-		$params = [IndexCtrl::$symbol, IndexCtrl::$small_candle_size, $f3->get("simulation.start_sql"), $f3->get("simulation.end_sql"), $sma_name];
+		$params = [IndexCtrl::$symbol, CandleSvc::$small_candle_size, $f3->get("simulation.start_sql"), $f3->get("simulation.end_sql"), $sma_name];
 		$simulation_steps = []; //todo use !
 		
 		// $csv_filename = __DIR__ . "/../../../" . "/tmp/simu.csv";
@@ -503,7 +504,7 @@ class SimulCtrl extends PrivateCtrl
 		
 		// calculate candle size
 		$max_candles = 1000;
-		$candles_available = IndexCtrl::candles_available ($symbol, $start_sql, $end_sql);
+		$candles_available = CandleSvc::candles_available ($symbol, $start_sql, $end_sql);
 		
 		$klines_data = [];
 		$datasets = [];
@@ -612,13 +613,13 @@ class SimulCtrl extends PrivateCtrl
 			];
 			
 			// stats
-			$nb_stats = count (IndexCtrl::$stats);
+			$nb_stats = count (StatsSvc::$stats);
 			$i = 0;
 			$smoothing_stat = "";
 			if (!empty ($simulation)) {
 				$smoothing_stat = $simulation->get_param ("smoothing_stat");
 			}
-			foreach (IndexCtrl::$stats as $stat_name => $stat_conf) {
+			foreach (StatsSvc::$stats as $stat_name => $stat_conf) {
 				$sql = "
 					SELECT	open_time, open
 					FROM	" . Stat::table . "
@@ -652,7 +653,7 @@ class SimulCtrl extends PrivateCtrl
 						[
 							"label"				=> $stat_name,
 							"data"				=> $stats_data [$stat_name],
-							"hidden"			=> (!empty($smoothing_stat)) || ($stat_name !== $smoothing_stat),
+							"hidden"			=> (!empty($smoothing_stat)) && ($stat_name !== $smoothing_stat),
 							"borderColor"		=> "rgba(0, 175, 0, {$alpha})",
 							"backgroundColor" 	=> "rgba(0, 175, 0, {$alpha})",
 							"borderWidth"		=> 2,
